@@ -1,0 +1,49 @@
+name: DeskCat Windows build and release
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  desktop:
+    if: github.repository == 'startupilo-creat/DeskCat' && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build Windows and render all cat poses
+        shell: powershell
+        run: ./build-windows.ps1
+      - name: Publish verified desktop packages
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @('DeskCat-macOS-universal.zip','DeskCat-Windows.zip','install.sh','install.ps1')
+          if ((Get-FileHash $files[0]).Hash -ne '2f76af379f83c796aa35f0e59eb4b4233a26a9e63f27db2c8dd2a1bd6f0d184d') { throw 'Mac archive mismatch' }
+          foreach ($f in 'install.ps1','install.sh') {
+            $src = (Get-Content $f -Raw).Replace([string][char]13, '')
+            [IO.File]::WriteAllText((Resolve-Path $f).Path, $src, [Text.UTF8Encoding]::new($false))
+          }
+          $files | ForEach-Object { (Get-FileHash $_).Hash.ToLower() + '  ' + $_ } | Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+          gh release create v0.4.0 --target $env:GITHUB_SHA --title '同桌猫 v0.4.0 · 芝麻' --notes-file ReleaseNotes.md @files SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Release failed' }
+      - name: Verify anonymous downloads and Windows installation
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = 'https://github.com/startupilo-creat/DeskCat/releases/download/v0.4.0'
+          foreach ($f in 'DeskCat-macOS-universal.zip','DeskCat-Windows.zip','SHA256SUMS.txt','install.sh','install.ps1') {
+            $out = Join-Path $env:RUNNER_TEMP $f
+            curl.exe -fsSL --retry 4 --retry-all-errors --retry-delay 3 "$base/$f" -o $out
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $f).Hash -ne (Get-FileHash $out).Hash) { throw "Download mismatch $f" }
+          }
+          ./install.ps1 -Check
+          ./install.ps1 -NoOpen
+          ./install.ps1 -NoOpen
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\DeskCat\0.4.0\DeskCat.exe'
+          if ((Get-FileHash $exe).Hash -ne (Get-FileHash DeskCat.exe).Hash) { throw 'Installed file mismatch' }
