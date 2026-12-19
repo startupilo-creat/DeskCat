@@ -1,0 +1,19 @@
+{
+  "name": "@startupilo-creat/deskcat",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Install DeskCat for macOS or Windows from GitHub",
+  "license": "UNLICENSED",
+  "repository": "github:startupilo-creat/DeskCat",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "deskcat": "deskcat.cjs"
+  },
+  "files": [
+    "deskcat.cjs",
+    "install.sh",
+    "DeskCat-macOS-universal.zip"
+  ]
+}

@@ -18,6 +18,18 @@
 
 适合有本机下载、文件操作及启动应用权限的 WorkBuddy、豆包工作等桌面助手。如果助手只能在云端执行，请手动下载。首次启动可能有系统提示，Windows 版尚未做发行者签名，Mac 版使用临时签名，尚未经过 Apple 公证。请勿关闭系统安全保护。
 
+## 用 npx 一行安装并启动
+
+Windows 和 macOS 使用同一条命令。请先安装 Node.js 18 或更新版本、npm 和 Git，在本机终端执行。
+
+```sh
+npx -y --allow-git=all github:startupilo-creat/DeskCat
+```
+
+- 直接从本项目运行，不需要全局安装 npm 包。这里的 Git 选项只对本次命令生效。若设备管理策略限制 Git 依赖，请改用下方手动安装步骤。
+- 在命令末尾加 `--check` 仅做完整性校验，加 `--no-open` 只安装不启动。如果 Windows PowerShell 阻止运行 `npx.ps1`，可在命令提示符中使用同一条命令。
+- 安装入口固定使用 v0.4.0 的 ZIP 和 SHA-256，不会覆盖已有的不同文件。Mac 如已安装其他版本，请先退出并备份旧版再更新。
+
 ## 安装步骤
 
 1. 识别用户的本机系统。Windows 10 / 11 使用 .NET Framework 4.8，Mac 支持 macOS 13 及以上的 Apple 芯片和 Intel 机型。其他系统请停止。
