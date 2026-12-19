@@ -1,0 +1,39 @@
+name: Test npx installer
+on: workflow_dispatch
+permissions: {}
+jobs:
+  install:
+    if: github.repository == 'startupilo-creat/DeskCat' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 6
+    steps:
+      - name: Install directly from the public repository
+        shell: bash
+        run: |
+          set -eu
+          node --version
+          npm --version
+          git --version
+          npx -y --allow-git=all github:startupilo-creat/DeskCat --no-open
+          if [ "$(npm --version | cut -d. -f1)" -lt 12 ]; then
+            npx -y github:startupilo-creat/DeskCat --check
+          fi
+      - name: Verify Mac application
+        if: runner.os == 'macOS'
+        run: |
+          app="$HOME/Applications/同桌猫.app"
+          test -x "$app/Contents/MacOS/DeskCat"
+          codesign --verify --strict --deep --all-architectures "$app"
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = 0.4.0
+      - name: Verify Windows application
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\DeskCat\0.4.0\DeskCat.exe'
+          if ((Get-Item $app).VersionInfo.FileVersion -ne '0.4.0.0') { throw 'Unexpected version' }
+          $p = Start-Process $app -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Desktop rendering test failed' }
